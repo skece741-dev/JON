@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Kalkulator Sederhana</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+/* Video Background */
+.video-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: hidden;
+}
+
+.video-background video {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    min-width: 100%;
+    min-height: 100%;
+    width: auto;
+    height: auto;
+    transform: translateX(-50%) translateY(-50%);
+    object-fit: cover;
+}
+
+/* Overlay untuk memastikan kalkulator tetap terbaca */
+.video-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: -1;
+}
+
+.calculator {
+    width: 400px;
+    margin: 80px auto;
+    border: 1px solid #ad0000;
+    border-radius: 10px;
+    padding: 10px;
+    background-color: rgb(51, 51, 51);
+    position: relative;
+    z-index: 1;
+}
+.display {
+    width: 96%;
+    height: 70px;
+    margin-bottom: 10px;
+    text-align: right;
+    padding: 7px;
+    font-size: 40px;
+    background-color: aqua;
+    border-radius: 10px;
+}
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-gap: 10px;
+}
+.button {
+    padding: 20px;
+    text-align: center;
+    font-size: 18px;
+    cursor: pointer;
+    background-color: #e713e7;
+    border: 1px solid #3d3b3b;
+    border-radius: 10px;
+}
+.button:hover {
+    background-color: #ebdc09;
+}
+
+/* History box */
+.history-box {
+    width: 95%;
+    max-height: 200px;
+    overflow-y: auto;
+    background: #fff;
+    color: black;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 14px;
+    margin: 10px auto;
+}
+
+.history-item {
+    margin: 5px 0;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 3px;
+}
+
+/* Konversi box */
+.converter {
+    display: none;
+    margin-top: 15px;
+    text-align: center;
+    background: #969696;
+    padding: 10px;
+    border-radius: 10px;
+}
+.converter input {
+    width: 150px;
+    padding: 5px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border: none;
+    text-align: right;
+}
+.converter button {
+    padding: 7px 15px;
+    border: none;
+    border-radius: 5px;
+    background: #e713e7;
+    cursor: pointer;
+    color: white;
+    margin-top: 5px;
+}
+.converter button:hover {
+    background: #ebdc09;
+    color: rgb(0, 0, 0);
+}
+</style>
+</head>
+<body>
+
+<!-- Video Background -->
+<div class="video-background">
+    <video autoplay muted loop id="bgVideo">
+        <!-- Format MP4 (paling umum) -->
+        <source src="video-background-sunset-no-copyright-30-detik-ytshorts.savetube.me.mp4" type="video/mp4">
+    </video>
+</div>
+<div class="video-overlay"></div>
+
+<div class="calculator">
+  <input type="text" class="display" id="display" disabled>
+  <div class="buttons">
+    <div class="button" onclick="appendToDisplay('7')">7 <br> seven</div>
+    <div class="button" onclick="appendToDisplay('8')">8 <br> eight</div>
+    <div class="button" onclick="appendToDisplay('9')">9 <br> nine</div>
+    <div class="button" onclick="appendToDisplay('/')">/</div>
+    <div class="button" onclick="appendToDisplay('4')">4 <br> four</div>
+    <div class="button" onclick="appendToDisplay('5')">5 <br> five</div>
+    <div class="button" onclick="appendToDisplay('6')">6 <br> six</div>
+    <div class="button" onclick="appendToDisplay('*')">*</div>
+    <div class="button" onclick="appendToDisplay('1')">1 <br> one</div>
+    <div class="button" onclick="appendToDisplay('2')">2 <br> two</div>
+    <div class="button" onclick="appendToDisplay('3')">3 <br> three</div>
+    <div class="button" onclick="appendToDisplay('-')">-</div>
+    <div class="button" onclick="appendToDisplay('0')">0 <br> zero</div>
+    <div class="button" onclick="appendToDisplay('.')">.</div>
+    <div class="button" onclick="calculate()">=</div>
+    <div class="button" onclick="appendToDisplay('+')">+</div>
+    <div class="button" onclick="toggleConverter()">💱</div>
+    <div class="button" onclick="clearDisplay()" style="grid-column: span 3;">C</div>
+  </div>
+
+  <!-- History Box -->
+  <div class="history-box" id="historyBox"></div>
+
+  <!-- Konverter Rupiah ke Dollar -->
+  <div class="converter" id="converterBox">
+    <h3 style="color:white;">Konversi Mata Uang</h3>
+    <input type="number" id="rupiahInput" placeholder="Masukkan Rupiah">
+    <br>
+    <button onclick="convertToUSD()">Convert → USD</button>
+    <p id="usdResult"></p>
+
+    <input type="number" id="usdInput" placeholder="Masukkan USD">
+    <br>
+    <button onclick="convertToIDR()">Convert → Rupiah</button>
+    <p id="idrResult"></p>
+  </div>
+</div>
+
+<script>
+  const display = document.getElementById('display');
+  const historyBox = document.getElementById('historyBox');
+  const converterBox = document.getElementById('converterBox');
+  let history = [];
+  const kurs = 15000; // 1 USD = 15.000 IDR
+
+  function appendToDisplay(value) {
+    display.value += value;
+  }
+
+  function clearDisplay() {
+    display.value = '';
+  }
+
+  function calculate() {
+    try {
+      const expression = display.value;
+      const result = eval(expression);
+      display.value = result;
+      saveHistory(expression + " = " + result);
+    } catch (error) {
+      display.value = 'Error';
+    }
+  }
+
+  function saveHistory(entry) {
+    history.unshift(entry);
+    if (history.length > 10) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyBox.innerHTML = '';
+    history.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerText = item;
+      historyBox.appendChild(div);
+    });
+  }
+
+  function toggleConverter() {
+    converterBox.style.display = converterBox.style.display === 'block' ? 'none' : 'block';
+  }
+
+  // Konversi Rupiah ke Dollar
+  function convertToUSD() {
+    const rupiah = document.getElementById('rupiahInput').value;
+    if (rupiah) {
+      const usd = (rupiah / kurs).toFixed(2);
+      document.getElementById('usdResult').innerText = "≈ $" + usd;
+    } else {
+      document.getElementById('usdResult').innerText = "Masukkan nominal!";
+    }
+  }
+
+  // Konversi Dollar ke Rupiah
+  function convertToIDR() {
+    const usd = document.getElementById('usdInput').value;
+    if (usd) {
+      const idr = (usd * kurs).toLocaleString("id-ID");
+      document.getElementById('idrResult').innerText = "≈ Rp " + idr;
+    } else {
+      document.getElementById('idrResult').innerText = "Masukkan nominal!";
+    }
+  }
+  
+  // Fungsi untuk menangani error jika video tidak dapat dimuat
+  document.addEventListener('DOMContentLoaded', function() {
+    const video = document.getElementById('bgVideo');
+    
+    video.addEventListener('error', function() {
+      console.log('Video background tidak dapat dimuat. Pastikan file video tersedia.');
+      // Opsional: Tampilkan gambar fallback jika video tidak tersedia
+      document.body.style.backgroundImage = "url('pki.jpg')";
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundRepeat = "no-repeat";
+      document.body.style.backgroundPosition = "center";
+    });
+  });
+</script>
+
+</body>
+</html>
